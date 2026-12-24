@@ -1,0 +1,79 @@
+{
+  "schema": {
+    "type": "object",
+    "properties": {
+      "run_when_away": {
+        "type": "boolean",
+        "title": "Clean while nobody is home",
+        "default": true,
+        "description": "Start the robot when the hub reports an empty house inside the cleaning hours."
+      },
+      "away_delay_minutes": {
+        "type": "integer",
+        "title": "Wait after leaving (minutes)",
+        "default": 10,
+        "minimum": 0,
+        "maximum": 240,
+        "description": "How long the house must be empty before cleaning starts."
+      },
+      "earliest_time": {
+        "type": "string",
+        "title": "Cleaning hours start",
+        "default": "09:00",
+        "description": "Local time — no cleaning before this."
+      },
+      "latest_time": {
+        "type": "string",
+        "title": "Cleaning hours end",
+        "default": "18:00",
+        "description": "Local time — no cleaning starts after this."
+      },
+      "max_runs_per_day": {
+        "type": "integer",
+        "title": "Maximum cleaning runs per day",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 10,
+        "advanced": true
+      },
+      "min_battery_percent": {
+        "type": "integer",
+        "title": "Minimum battery to start (%)",
+        "default": 20,
+        "minimum": 0,
+        "maximum": 100,
+        "advanced": true
+      },
+      "pause_on_arrival": {
+        "type": "boolean",
+        "title": "Pause when someone comes home",
+        "default": true,
+        "description": "Pause a clean the planner started when someone arrives; it resumes on the next empty window."
+      },
+      "override_minutes": {
+        "type": "integer",
+        "title": "Respect hand changes for (minutes)",
+        "default": 30,
+        "minimum": 0,
+        "maximum": 480,
+        "advanced": true
+      },
+      "interval_seconds": {
+        "type": "integer",
+        "title": "Check interval (seconds)",
+        "default": 60,
+        "minimum": 15,
+        "maximum": 3600,
+        "advanced": true
+      },
+      "timezone": {
+        "type": "string",
+        "title": "Timezone",
+        "placeholder": "Europe/Rome",
+        "advanced": true,
+        "description": "IANA timezone for the cleaning hours and daily count. Empty uses the hub's timezone."
+      }
+    },
+    "required": []
+  }
+}

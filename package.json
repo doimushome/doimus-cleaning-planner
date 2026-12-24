@@ -1,0 +1,25 @@
+{
+  "name": "doimus-cleaning-planner",
+  "version": "0.1.1",
+  "description": "Local robot-vacuum coordinator: cleans while nobody is home, pauses on arrival and resumes on the next empty window",
+  "license": "MIT",
+  "main": "index.js",
+  "doimus": {
+    "type": "native",
+    "permissions": [
+      "devices:read",
+      "devices:write",
+      "devices:virtual"
+    ],
+    "test_action": "testConfig"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/doimushome/doimus-cleaning-planner.git"
+  },
+  "bugs": "https://github.com/doimushome/doimus-cleaning-planner/issues",
+  "homepage": "https://github.com/doimushome/doimus-cleaning-planner#readme"
+}
