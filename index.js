@@ -239,7 +239,7 @@ function evaluate(current) {
       const pausedByUs = current.pausedByUs.has(id);
 
       if (override) {
-        statuses.push({ entry, state: "manual", text: "left alone after a hand change" });
+        statuses.push({ entry, text: "left alone after a hand change" });
         continue;
       }
       if (!cleaning && !paused && owned) {
@@ -261,13 +261,13 @@ function evaluate(current) {
           current.pausedByUs.add(id);
           current.dirty = true;
           changedText = `${labelFor(entry)} paused — someone came home`;
-          statuses.push({ entry, state: "paused_by_us", text: "paused after someone came home" });
+          statuses.push({ entry, text: "paused after someone came home" });
         } else if (pausedByUs) {
-          statuses.push({ entry, state: "paused_by_us", text: "paused until the next empty window" });
+          statuses.push({ entry, text: "paused until the next empty window" });
         } else if (cleaning) {
-          statuses.push({ entry, state: "cleaning", text: "cleaning (not started by the planner)" });
+          statuses.push({ entry, text: "cleaning (not started by the planner)" });
         } else {
-          statuses.push({ entry, state: "idle", text: "waiting for an empty house" });
+          statuses.push({ entry, text: "waiting for an empty house" });
         }
         continue;
       }
@@ -281,38 +281,38 @@ function evaluate(current) {
           current.owned.add(id);
           current.dirty = true;
           changedText = `${labelFor(entry)} resumed — nobody is home`;
-          statuses.push({ entry, state: "cleaning", text: "resumed cleaning" });
+          statuses.push({ entry, text: "resumed cleaning" });
           continue;
         }
         if (cleaning) {
-          statuses.push({ entry, state: "cleaning", text: owned ? "cleaning while you are away" : "cleaning (not started by the planner)" });
+          statuses.push({ entry, text: owned ? "cleaning while you are away" : "cleaning (not started by the planner)" });
           continue;
         }
         if (paused) {
-          statuses.push({ entry, state: "paused_manual", text: "paused by hand" });
+          statuses.push({ entry, text: "paused by hand" });
           continue;
         }
         const battery = num(entry.state.battery, null);
         if (battery !== null && battery < cfg.minBattery) {
-          statuses.push({ entry, state: "battery", text: `battery ${Math.round(battery)}% below ${cfg.minBattery}%` });
+          statuses.push({ entry, text: `battery ${Math.round(battery)}% below ${cfg.minBattery}%` });
           continue;
         }
         if (!cfg.runWhenAway) {
-          statuses.push({ entry, state: "idle", text: "run while away is turned off" });
+          statuses.push({ entry, text: "run while away is turned off" });
           continue;
         }
         if (!inHours) {
-          statuses.push({ entry, state: "outside_hours", text: `outside cleaning hours (${cfg.earliestText}–${cfg.latestText})` });
+          statuses.push({ entry, text: `outside cleaning hours (${cfg.earliestText}–${cfg.latestText})` });
           continue;
         }
         if (current.data.runs.count >= cfg.maxRuns) {
-          statuses.push({ entry, state: "done", text: "cleaned today" });
+          statuses.push({ entry, text: "cleaned today" });
           continue;
         }
         const waited = now - (current.awaySince ?? now);
         if (waited < cfg.awayDelayMs) {
           const left = Math.ceil((cfg.awayDelayMs - waited) / 60000);
-          statuses.push({ entry, state: "away_waiting", text: `empty house — starting in ${left} min` });
+          statuses.push({ entry, text: `empty house — starting in ${left} min` });
           continue;
         }
         current.api.setDeviceValue(id, "on", true);
@@ -322,14 +322,14 @@ function evaluate(current) {
         current.data.runs.count += 1;
         current.dirty = true;
         changedText = `${labelFor(entry)} started cleaning — nobody is home`;
-        statuses.push({ entry, state: "starting", text: "started cleaning" });
+        statuses.push({ entry, text: "started cleaning" });
         log("info", `${labelFor(entry)}: cleaning started (away, run ${current.data.runs.count}/${cfg.maxRuns})`);
         continue;
       }
-      statuses.push({ entry, state: "idle", text: "waiting" });
+      statuses.push({ entry, text: "waiting" });
     }
   } else {
-    for (const entry of vacuums) statuses.push({ entry, state: "paused", text: "planner paused" });
+    for (const entry of vacuums) statuses.push({ entry, text: "planner paused" });
   }
 
   const cleaningNames = vacuums.filter(isCleaning).map(labelFor);
@@ -408,17 +408,6 @@ function statusDevice(statePatch, subtitle) {
   };
 }
 
-function initialState() {
-  return {
-    on: true,
-    status_text: "No robot vacuum found",
-    mode: "no_vacuums",
-    cleaning: "",
-    runs_today: 0,
-    details: "No robot vacuum yet.",
-  };
-}
-
 function start(config, api) {
   stop();
   const runtime = (typeof api.getConfig === "function" && api.getConfig()) || config;
@@ -443,7 +432,14 @@ function start(config, api) {
     now: nowMs,
   };
 
-  const patch = { ...initialState(), on: state.enabled };
+  const patch = {
+    on: state.enabled,
+    status_text: "No robot vacuum found",
+    mode: "no_vacuums",
+    cleaning: "",
+    runs_today: 0,
+    details: "No robot vacuum yet.",
+  };
   state.api.registerDevice(statusDevice(
     patch,
     state.enabled ? "Waiting for a robot vacuum" : "Paused — cleaning planner is off",
@@ -518,26 +514,23 @@ function start(config, api) {
       if (!current || current.stopped || !event || !event.deviceId) return;
       const id = String(event.deviceId);
       const before = current.mirror.get(id);
-      const previousOn = before && before.state ? before.state.on : undefined;
-      const previousPaused = before && before.state ? before.state.paused : undefined;
+      const previous = {
+        on: before && before.state ? before.state.on : undefined,
+        paused: before && before.state ? before.state.paused : undefined,
+      };
       const entry = noteMirror(current, event);
       if (!entry) return;
-      if (isVacuum(entry) && event.state && ("on" in event.state || "paused" in event.state)) {
+      if (isVacuum(entry) && event.state) {
         const now = Number(current.now());
         let handChange = false;
-        if ("on" in event.state) {
-          const incoming = truthyOn(event.state.on);
-          const prior = previousOn === undefined ? undefined : truthyOn(previousOn);
-          const issued = current.lastIssued.get(`${id}:on`);
-          const echo = issued && issued.value === incoming;
-          if (prior !== undefined && incoming !== prior && !echo) handChange = true;
-        }
-        if ("paused" in event.state) {
-          const incoming = truthyOn(event.state.paused);
-          const prior = previousPaused === undefined ? undefined : truthyOn(previousPaused);
-          const issued = current.lastIssued.get(`${id}:paused`);
-          const echo = issued && issued.value === incoming;
-          if (prior !== undefined && incoming !== prior && !echo) handChange = true;
+        for (const key of ["on", "paused"]) {
+          if (!(key in event.state)) continue;
+          const incoming = truthyOn(event.state[key]);
+          const prior = previous[key] === undefined ? undefined : truthyOn(previous[key]);
+          const issued = current.lastIssued.get(`${id}:${key}`);
+          if (prior !== undefined && incoming !== prior && !(issued && issued.value === incoming)) {
+            handChange = true;
+          }
         }
         if (handChange) {
           current.overrides.set(id, now + current.cfg.overrideMs);
