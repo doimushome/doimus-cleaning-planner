@@ -39,6 +39,12 @@ function log(level, message) {
   }
 }
 
+function notify(current, body) {
+  if (!current || !current.cfg.notify) return;
+  if (typeof current.api.notify !== "function") return;
+  current.api.notify("Cleaning Planner", body, { deviceId: STATUS_ID });
+}
+
 function dataFile() {
   const dir = process.env.DOIMUS_DATA || path.join(process.env.HOME || ".", ".doimus");
   return path.join(dir, DATA_FILE);
@@ -146,6 +152,7 @@ function readConfig(raw) {
     maxRuns: clamp(Math.round(num(cfg.max_runs_per_day, 1)), 1, 10),
     minBattery: clamp(Math.round(num(cfg.min_battery_percent, 20)), 0, 100),
     pauseOnArrival: cfg.pause_on_arrival !== false,
+    notify: cfg.notify !== false,
     overrideMs: clamp(num(cfg.override_minutes, 30), 0, 480) * 60000,
     intervalMs: clamp(num(cfg.interval_seconds, 60), 15, 3600) * 1000,
     timezone: String(cfg.timezone || "").trim() || defaultTz,
@@ -246,6 +253,7 @@ function evaluate(current) {
         current.owned.delete(id);
         current.dirty = true;
         if (!changedText) changedText = `${labelFor(entry)} finished cleaning`;
+        notify(current, `${labelFor(entry)} finished cleaning`);
       }
       if (pausedByUs && !paused) {
         current.pausedByUs.delete(id);
@@ -261,6 +269,7 @@ function evaluate(current) {
           current.pausedByUs.add(id);
           current.dirty = true;
           changedText = `${labelFor(entry)} paused — someone came home`;
+          notify(current, changedText);
           statuses.push({ entry, text: "paused after someone came home" });
         } else if (pausedByUs) {
           statuses.push({ entry, text: "paused until the next empty window" });
@@ -281,6 +290,7 @@ function evaluate(current) {
           current.owned.add(id);
           current.dirty = true;
           changedText = `${labelFor(entry)} resumed — nobody is home`;
+          notify(current, changedText);
           statuses.push({ entry, text: "resumed cleaning" });
           continue;
         }
@@ -322,6 +332,7 @@ function evaluate(current) {
         current.data.runs.count += 1;
         current.dirty = true;
         changedText = `${labelFor(entry)} started cleaning — nobody is home`;
+        notify(current, changedText);
         statuses.push({ entry, text: "started cleaning" });
         log("info", `${labelFor(entry)}: cleaning started (away, run ${current.data.runs.count}/${cfg.maxRuns})`);
         continue;
@@ -478,6 +489,7 @@ function start(config, api) {
         if (started.length) {
           current.data.runs.count += 1;
           current.dirty = true;
+          notify(current, `Started cleaning: ${started.join(", ")}`);
           evaluate(current);
         }
         return started.length
@@ -533,6 +545,12 @@ function start(config, api) {
           }
         }
         if (handChange) {
+          // A clean we started stopping is usually the vacuum finishing, not
+          // someone interfering — announce it either way before the override.
+          if (current.owned.has(id) && event.state.on !== undefined &&
+              truthyOn(previous.on) && !truthyOn(event.state.on)) {
+            notify(current, `${labelFor(entry)} stopped cleaning`);
+          }
           current.overrides.set(id, now + current.cfg.overrideMs);
           current.owned.delete(id);
           current.pausedByUs.delete(id);

@@ -50,6 +50,12 @@
         "default": true,
         "description": "Pause a clean the planner started when someone arrives; it resumes on the next empty window."
       },
+      "notify": {
+        "type": "boolean",
+        "title": "Send notifications",
+        "default": true,
+        "description": "Send a push notification when cleaning starts, pauses, resumes or finishes."
+      },
       "override_minutes": {
         "type": "integer",
         "title": "Respect hand changes for (minutes)",

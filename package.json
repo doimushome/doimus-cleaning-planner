@@ -1,6 +1,6 @@
 {
   "name": "doimus-cleaning-planner",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Local robot-vacuum coordinator: cleans while nobody is home, pauses on arrival and resumes on the next empty window",
   "license": "MIT",
   "main": "index.js",
@@ -9,7 +9,8 @@
     "permissions": [
       "devices:read",
       "devices:write",
-      "devices:virtual"
+      "devices:virtual",
+      "notifications"
     ],
     "test_action": "testConfig"
   },

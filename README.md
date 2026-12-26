@@ -27,8 +27,8 @@ controls.
 
 ## Setup
 
-1. Install the plugin with `devices:read`, `devices:write` and
-   `devices:virtual`.
+1. Install the plugin with `devices:read`, `devices:write`, `devices:virtual`
+   and `notifications`.
 2. Install a vacuum plugin (Roborock, Ecovacs, Samsung) and install presence
    sensors (`doimus-ble-presence` / `doimus-lan-presence`) so the hub has a
    `people-at-home` count.
@@ -44,6 +44,7 @@ controls.
 | Maximum cleaning runs per day | 1 | Daily start cap. |
 | Minimum battery to start | 20% | Skip a vacuum below this level. |
 | Pause when someone comes home | on | Pause and later resume planner-started cleans. |
+| Send notifications | on | Push when cleaning starts, pauses, resumes or stops. |
 | Respect hand changes | 30 min | Pause after a manual change. |
 | Check interval / timezone | 60 s / hub | Advanced options. |
 

@@ -33,6 +33,7 @@ function harness(config, devices = []) {
     registered: [],
     updates: [],
     commands: [],
+    notifications: [],
     disposed: 0,
     logs: [],
     subscribed: 0,
@@ -51,6 +52,7 @@ function harness(config, devices = []) {
     registerDevice: (device) => h.registered.push(device),
     updateDeviceState: (id, state) => h.updates.push({ id, state: { ...state } }),
     setDeviceValue: (id, key, value) => h.commands.push({ id, key, value }),
+    notify: (title, body, data) => h.notifications.push({ title, body, data }),
     subscribeDeviceEvents: () => {
       h.subscribed++;
       if (h.handlers.snapshot) h.handlers.snapshot(devices);
@@ -146,6 +148,15 @@ describe("away cleaning", () => {
     assert.strictEqual(h.status().cleaning, "Robot");
     assert.strictEqual(h.status().runs_today, 1);
     assert.match(h.status().status_text, /Robot started cleaning — nobody is home/);
+    assert.strictEqual(h.notifications.length, 1);
+    assert.deepStrictEqual(h.notifications[0], {
+      title: "Cleaning Planner",
+      body: "Robot started cleaning — nobody is home",
+      data: { deviceId: STATUS_ID },
+    });
+    h.emit({ deviceId: "vac-1", state: { on: false } });
+    assert.strictEqual(h.notifications.length, 2);
+    assert.match(h.notifications[1].body, /Robot stopped cleaning/);
     plugin.stop();
   });
 
@@ -213,9 +224,11 @@ describe("arrival pause and resume", () => {
     assert.deepStrictEqual(h.commands.slice(-1), [{ id: "vac-1", key: "paused", value: true }]);
     assert.strictEqual(h.status().mode, "paused_by_us");
     assert.match(h.status().status_text, /paused — someone came home/);
+    assert.match(h.notifications.slice(-1)[0].body, /Robot paused — someone came home/);
     h.emit({ deviceId: "people-at-home", state: { people_home: 0 } });
     assert.deepStrictEqual(h.commands.slice(-1), [{ id: "vac-1", key: "paused", value: false }]);
     assert.match(h.status().status_text, /resumed — nobody is home/);
+    assert.match(h.notifications.slice(-1)[0].body, /Robot resumed — nobody is home/);
     plugin.stop();
   });
 
@@ -225,6 +238,16 @@ describe("arrival pause and resume", () => {
     h.emit({ deviceId: "people-at-home", state: { people_home: 1 } });
     assert.deepStrictEqual(h.commands, []);
     assert.match(h.status().details, /cleaning \(not started by the planner\)/);
+    plugin.stop();
+  });
+
+  test("notify: false suppresses action notifications", () => {
+    const config = { ...BASE, notify: false };
+    const h = boot(config, [vacuum(), people(0)]);
+    plugin.__setNow(() => (T0 + 11 * 60) * 1000);
+    plugin.__tick();
+    assert.equal(h.commands.length, 1);
+    assert.deepStrictEqual(h.notifications, []);
     plugin.stop();
   });
 
